@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en" class="dark select-none">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ahmad Mahboob — AI Automation Engineer</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- GSAP Engine for World-Class Smooth Transitions & Parallax -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+    <!-- Editorial & Monospace Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        editorial: ['Cinzel', 'serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        luxBlack: '#040405',
+                        matteBlack: '#09090c',
+                        surfaceElevated: '#111116',
+                        subtleLine: 'rgba(255, 255, 255, 0.08)',
+                        borderHighlight: 'rgba(255, 255, 255, 0.2)',
+                        wire: '#38bdf8',
+                        wireSoft: '#7dd3fc'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none !important;
+        }
+        
+         ::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .bg-noise {
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+        }
+        
+        #cursor-dot {
+            pointer-events: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 5px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+        
+        #cursor-ring {
+            pointer-events: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 32px;
+            height: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 50%;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: width 0.25s ease, height 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+        }
+        
+        .vignette-radial {
+            background: radial-gradient(circle at 50% 45%, rgba(4, 4, 5, 0) 25%, rgba(4, 4, 5, 0.8) 80%, #040405 100%);
+        }
+        
+        @media (max-width: 767px) {
+            * {
+                cursor: auto !important;
+            }
+            #cursor-dot,
+            #cursor-ring {
+                display: none;
+            }
+            #stage {
+                flex-direction: column;
+                width: 100% !important;
+                height: auto;
+            }
+            #stage>section {
+                width: 100vw;
+                height: auto;
+                min-height: 100vh;
+            }
+            main#stage {
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+        }
+        
+        @media (pointer: coarse) {
+            * {
+                cursor: auto !important;
+            }
+            #cursor-dot,
+            #cursor-ring {
+                display: none;
+            }
+        }
+        
+        #netCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.85;
+            pointer-events: none;
+        }
+        
+        #pageTransition {
+            position: fixed;
+            inset: 0;
+            z-index: 42;
+            background: rgba(4, 4, 5, 0.7);
+            backdrop-filter: blur(0px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .diagram-box svg {
+            display: block;
+        }
+        
+        .diagram-box {
+            background: radial-gradient(circle at 30% 20%, rgba(56, 189, 248, 0.06), transparent 60%), rgba(255, 255, 255, 0.02);
+        }
+        
+        @media (prefers-reduced-motion: reduce) {
+            .animate-ping {
+                animation: none !important;
+            }
+            #cursor-dot,
+            #cursor-ring {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-luxBlack text-zinc-200 font-sans h-screen w-screen overflow-hidden bg-noise relative antialiased">
+
+    <!-- ================= LIVE AUTOMATION NODE NETWORK ================= -->
+    <canvas id="netCanvas"></canvas>
+
+    <!-- ================= CINEMATIC PAGE TRANSITION LAYER ================= -->
+    <div id="pageTransition"></div>
+
+    <!-- ================= MAGNETIC CUSTOM CURSOR ================= -->
+    <div id="cursor-dot"></div>
+    <div id="cursor-ring"></div>
+
+    <!-- ================= TOP EDITORIAL NAVIGATION ================= -->
+    <header class="fixed top-0 left-0 w-full z-40 px-6 md:px-14 py-6 flex items-center justify-between pointer-events-none">
+
+        <!-- Monogram & Identity -->
+        <div class="pointer-events-auto flex items-center gap-4 cursor-pointer" onclick="switchChapter(0)">
+            <div class="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center bg-black/60 backdrop-blur-md hover:border-white transition-all duration-300">
+                <span class="font-editorial text-sm tracking-widest text-white">AM</span>
+            </div>
+            <div>
+                <span class="font-editorial tracking-[0.25em] text-xs text-white block">AHMAD MAHBOOB</span>
+                <span class="font-mono text-[9px] text-zinc-400 tracking-[0.25em] uppercase block">AI Automation Specialist</span>
+            </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="pointer-events-auto hidden lg:flex items-center gap-8 font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-400">
+            <button onclick="switchChapter(0)" class="hover:text-white transition-colors">ABOUT</button>
+            <button onclick="switchChapter(1)" class="hover:text-white transition-colors">WORK</button>
+            <button onclick="switchChapter(2)" class="hover:text-white transition-colors">EXPERIENCE</button>
+            <button onclick="switchChapter(3)" class="hover:text-white transition-colors">EDUCATION</button>
+            <button onclick="switchChapter(3)" class="hover:text-white transition-colors">CONTACT</button>
+        </nav>
+
+        <!-- CTAs -->
+        <div class="pointer-events-auto flex items-center gap-4">
+            <a href="Resume.pdf" download="Ahmad_Mahboob_Resume.pdf" class="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full border border-white/15 bg-black/40 backdrop-blur-md font-mono text-[11px] uppercase tracking-wider text-zinc-300 hover:text-white hover:border-white transition-all">
+                <i data-feather="download" class="w-3 h-3"></i>
+                <span>Resume PDF</span>
+            </a>
+
+            <button onclick="switchChapter(3)" class="px-5 md:px-6 py-2 rounded-full border border-white/30 bg-white text-black font-mono text-[10px] md:text-[11px] uppercase tracking-[0.2em] font-semibold hover:bg-zinc-200 transition-all duration-300 shadow-xl">
+        GET IN TOUCH
+      </button>
+        </div>
+    </header>
+
+    <!-- ================= HORIZONTAL STAGE VIEWPORT ================= -->
+    <main id="stage" class="w-[400vw] h-full flex transition-none relative z-10">
+
+        <!-- ================= CHAPTER I: THE ARCHITECT (HERO & ABOUT) ================= -->
+        <section id="chapter-0" class="w-screen h-full flex-shrink-0 relative overflow-hidden flex items-center px-6 md:px-16 pt-16 pb-24">
+
+            <div class="absolute inset-0 flex items-center justify-between px-8 pointer-events-none opacity-[0.02]">
+                <span class="font-editorial text-[16vw] leading-none select-none text-white parallax-bg">AUTONOMY</span>
+            </div>
+
+            <div class="max-w-7xl mx-auto w-full h-full grid grid-cols-1 lg:grid-cols-12 items-center relative z-20 gap-8 md:gap-12">
+
+                <!-- Left: Refined Headline & Editorial Bio -->
+                <div class="lg:col-span-7 space-y-6 parallax-layer" data-depth="0.05">
+                    <div class="inline-flex items-center gap-3 font-mono text-[11px] text-zinc-400 uppercase tracking-[0.3em]">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>AI AUTOMATION ENGINEER</span>
+                    </div>
+
+                    <h1 class="text-3xl sm:text-5xl lg:text-6xl font-editorial tracking-tight text-white leading-[1.1]">
+                        WHEN SYSTEMS <br>
+                        <span class="italic font-display font-light text-zinc-400 text-2xl sm:text-4xl lg:text-5xl block mt-1">RUN THEMSELVES.</span>
+                    </h1>
+
+                    <p class="text-zinc-300 font-light text-sm md:text-base leading-relaxed max-w-xl">
+                        Designing autonomous workflows, Voice AI agents, and end-to-end business pipelines that permanently eliminate human friction from real operations.
+                    </p>
+
+                    <!-- Personal Statement -->
+                    <div class="p-4 rounded-xl bg-matteBlack/80 border border-subtleLine text-xs font-light text-zinc-400 leading-relaxed max-w-xl">
+                        Specializing in architecting multi-stage automation pipelines across <strong class="text-zinc-200 font-medium">n8n, Make.com, Vapi Voice AI, and custom APIs</strong>. Translating manual operational bottlenecks into reliable, self-operating
+                        systems.
+                    </div>
+
+                    <div class="pt-2 flex flex-wrap items-center gap-4">
+                        <button onclick="switchChapter(1)" class="px-7 py-3.5 bg-white text-black font-mono text-xs uppercase tracking-[0.2em] font-semibold hover:bg-zinc-200 transition-all">
+              Inspect Case Studies →
+            </button>
+                        <a href="https://wa.me/923177561535" target="_blank" rel="noopener" class="px-6 py-3.5 border border-white/20 bg-black/40 backdrop-blur-md font-mono text-xs uppercase tracking-[0.15em] text-zinc-300 hover:border-white hover:text-white transition-all">
+              WhatsApp Direct ↗
+            </a>
+                    </div>
+
+                    <!-- Quick Metrics -->
+                    <div class="grid grid-cols-3 gap-6 pt-4 border-t border-white/10 max-w-lg">
+                        <div>
+                            <div class="font-editorial text-2xl md:text-3xl text-white">08+</div>
+                            <div class="font-mono text-[10px] text-zinc-400 uppercase tracking-widest mt-1">Systems Shipped</div>
+                        </div>
+                        <div>
+                            <div class="font-editorial text-2xl md:text-3xl text-white">3.6</div>
+                            <div class="font-mono text-[10px] text-zinc-400 uppercase tracking-widest mt-1">CGPA / 4.0</div>
+                        </div>
+                        <div>
+                            <div class="font-editorial text-2xl md:text-3xl text-white">100%</div>
+                            <div class="font-mono text-[10px] text-zinc-400 uppercase tracking-widest mt-1">Autonomous Logic</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Integrated Cinematic Portrait -->
+                <div class="lg:col-span-5 h-[65vh] md:h-[72vh] relative flex items-center justify-center">
+                    <div class="absolute top-6 left-4 z-30 font-mono text-[10px] text-zinc-400 tracking-[0.25em] uppercase parallax-layer" data-depth="0.10">
+                        □ OBJECTS OF <span class="text-white">PRECISION</span>
+                    </div>
+
+                    <div class="relative w-full max-w-sm md:max-w-md h-full rounded-2xl overflow-hidden parallax-layer border border-white/10" data-depth="0.04">
+                        <div class="absolute inset-0 z-20 vignette-radial pointer-events-none"></div>
+
+                        <img id="heroImage" src="profile.jpeg" alt="Ahmad Mahboob" class="w-full h-full object-cover object-top grayscale contrast-125 hover:grayscale-0 transition-all duration-700 ease-out" />
+
+                        <div class="absolute bottom-6 left-6 z-30 space-y-1">
+                            <span class="font-mono text-[9px] text-zinc-400 uppercase tracking-[0.3em]">AI AUTOMATION ARCHITECT</span>
+                            <div class="font-editorial text-lg text-white tracking-widest">AHMAD MAHBOOB</div>
+                        </div>
+                    </div>
+
+                    <div class="absolute bottom-6 right-4 z-30 font-mono text-[10px] text-zinc-400 tracking-[0.25em] uppercase parallax-layer" data-depth="0.12">
+                        [ ARCHITECTURE // 2026 ]
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= CHAPTER II: AI & VOICE AUTOMATION WORKFLOWS ================= -->
+        <section id="chapter-1" class="w-screen h-full flex-shrink-0 flex items-center px-6 md:px-16 pt-16 pb-24 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto w-full space-y-6 relative z-20">
+
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-4">
+                    <div>
+                        <div class="font-mono text-xs text-zinc-400 uppercase tracking-[0.3em]">[ CHAPTER II — PRODUCTION WORKFLOWS ]</div>
+                        <h2 class="text-2xl md:text-4xl font-editorial text-white mt-1">Autonomous Systems & Voice AI</h2>
+                    </div>
+                    <div class="font-mono text-xs text-zinc-400">CLICK ANY CASE STUDY TO INSPECT ARCHITECTURE</div>
+                </div>
+
+                <!-- Flagship Voice Agent + 4 Card Row -->
+                <div class="space-y-4">
+
+                    <!-- Flagship Banner: Voice AI Agent -->
+                    <div onclick="openCaseStudy(0)" class="p-6 rounded-2xl bg-matteBlack border border-white/20 hover:border-white/60 transition-all duration-400 cursor-pointer group relative overflow-hidden space-y-5">
+                        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+                            <div class="space-y-2 max-w-2xl">
+                                <div class="flex items-center gap-3 font-mono text-[10px] text-emerald-400 tracking-widest uppercase">
+                                    <span class="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">FLAGSHIP PRODUCTION SYSTEM</span>
+                                    <span>VOICE AI // ACTION ROUTER</span>
+                                </div>
+                                <h3 class="font-display font-bold text-xl md:text-2xl text-white group-hover:text-zinc-200">
+                                    Ahmed Real Estate Voice Agent & Operational Workflow
+                                </h3>
+                                <p class="text-xs text-zinc-400 font-light leading-relaxed">
+                                    Caller → AI Voice Agent → Structured Data Extractor → Router → Multi-Channel Business Action (Lead Booking, Complaint Resolution & Calendar Sync).
+                                </p>
+                            </div>
+
+                            <div class="flex items-center gap-4 font-mono text-xs text-zinc-300 shrink-0">
+                                <span class="hidden sm:inline px-3 py-1.5 rounded-lg bg-surfaceElevated border border-white/10 text-zinc-400">Vapi · Make.com · Sheets · Calendar</span>
+                                <span class="px-4 py-2 bg-white text-black font-semibold rounded-lg group-hover:bg-zinc-200 transition-colors">Case Study →</span>
+                            </div>
+                        </div>
+
+                        <div id="diag-0" class="diagram-box h-24 md:h-28 rounded-xl border border-white/10 overflow-hidden relative z-10"></div>
+                    </div>
+
+                    <!-- Secondary Automation Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                        <div onclick="openCaseStudy(1)" class="group p-5 rounded-xl bg-matteBlack border border-subtleLine hover:border-white/40 transition-all duration-400 flex flex-col justify-between h-[320px] cursor-pointer">
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center font-mono text-[10px] text-zinc-400 tracking-widest uppercase">
+                                    <span>SYSTEM // 02</span>
+                                    <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">n8n</span>
+                                </div>
+                                <h4 class="font-display font-bold text-lg text-white group-hover:text-zinc-200">PropMate Real Estate Bot</h4>
+                                <p class="text-xs text-zinc-400 font-light leading-relaxed">Property inquiry qualification and dynamic recommendation chatbot.</p>
+                            </div>
+                            <div id="diag-1" class="diagram-box h-16 rounded-lg border border-white/10 overflow-hidden"></div>
+                            <div class="pt-3 border-t border-white/5 font-mono text-xs text-zinc-400 flex items-center justify-between">
+                                <span>OpenAI · Webhooks</span>
+                                <span class="text-white group-hover:translate-x-1 transition-transform">Inspect →</span>
+                            </div>
+                        </div>
+
+                        <div onclick="openCaseStudy(2)" class="group p-5 rounded-xl bg-matteBlack border border-subtleLine hover:border-white/40 transition-all duration-400 flex flex-col justify-between h-[320px] cursor-pointer">
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center font-mono text-[10px] text-zinc-400 tracking-widest uppercase">
+                                    <span>SYSTEM // 03</span>
+                                    <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">Orchestrator</span>
+                                </div>
+                                <h4 class="font-display font-bold text-lg text-white group-hover:text-zinc-200">Hotel Booking Assistant</h4>
+                                <p class="text-xs text-zinc-400 font-light leading-relaxed">End-to-end automated booking, live room checks, and payment verification.</p>
+                            </div>
+                            <div id="diag-2" class="diagram-box h-16 rounded-lg border border-white/10 overflow-hidden"></div>
+                            <div class="pt-3 border-t border-white/5 font-mono text-xs text-zinc-400 flex items-center justify-between">
+                                <span>REST APIs · Stripe</span>
+                                <span class="text-white group-hover:translate-x-1 transition-transform">Inspect →</span>
+                            </div>
+                        </div>
+
+                        <div onclick="openCaseStudy(3)" class="group p-5 rounded-xl bg-matteBlack border border-subtleLine hover:border-white/40 transition-all duration-400 flex flex-col justify-between h-[320px] cursor-pointer">
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center font-mono text-[10px] text-zinc-400 tracking-widest uppercase">
+                                    <span>SYSTEM // 04</span>
+                                    <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">Logic Agent</span>
+                                </div>
+                                <h4 class="font-display font-bold text-lg text-white group-hover:text-zinc-200">Customer Triage Agent</h4>
+                                <p class="text-xs text-zinc-400 font-light leading-relaxed">Context-aware ticket classification router dispatching queries dynamically.</p>
+                            </div>
+                            <div id="diag-3" class="diagram-box h-16 rounded-lg border border-white/10 overflow-hidden"></div>
+                            <div class="pt-3 border-t border-white/5 font-mono text-xs text-zinc-400 flex items-center justify-between">
+                                <span>Multi-Agent Logic</span>
+                                <span class="text-white group-hover:translate-x-1 transition-transform">Inspect →</span>
+                            </div>
+                        </div>
+
+                        <div onclick="openCaseStudy(4)" class="group p-5 rounded-xl bg-matteBlack border border-subtleLine hover:border-white/40 transition-all duration-400 flex flex-col justify-between h-[320px] cursor-pointer">
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center font-mono text-[10px] text-zinc-400 tracking-widest uppercase">
+                                    <span>SYSTEM // 05</span>
+                                    <span class="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-300">ETL Pipeline</span>
+                                </div>
+                                <h4 class="font-display font-bold text-lg text-white group-hover:text-zinc-200">Lead Sanitizer Bot</h4>
+                                <p class="text-xs text-zinc-400 font-light leading-relaxed">Automated data transformation bot cleaning and localizing incoming leads.</p>
+                            </div>
+                            <div id="diag-4" class="diagram-box h-16 rounded-lg border border-white/10 overflow-hidden"></div>
+                            <div class="pt-3 border-t border-white/5 font-mono text-xs text-zinc-400 flex items-center justify-between">
+                                <span>Data Pipelines</span>
+                                <span class="text-white group-hover:translate-x-1 transition-transform">Inspect →</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= CHAPTER III: ENGINEERING, SOFTWARE & EXPERIENCE ================= -->
+        <section id="chapter-2" class="w-screen h-full flex-shrink-0 flex items-center px-6 md:px-16 pt-16 pb-24 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto w-full space-y-8 relative z-20">
+
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-4">
+                    <div>
+                        <div class="font-mono text-xs text-zinc-400 uppercase tracking-[0.3em]">[ CHAPTER III — ENGINEERING & SYSTEMS ]</div>
+                        <h2 class="text-2xl md:text-4xl font-editorial text-white mt-1">Software Builds & Experience</h2>
+                    </div>
+                    <div class="font-mono text-xs text-zinc-400">ENGINEERED BUILDS</div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+                    <!-- Left: Experience Statement (Galvan AI) -->
+                    <div class="lg:col-span-4 p-6 rounded-2xl bg-matteBlack border border-subtleLine space-y-4">
+                        <div class="font-mono text-[10px] text-zinc-400 uppercase tracking-widest">Industry Engagement</div>
+                        <div>
+                            <h3 class="font-display font-bold text-lg text-white">AI Automation Engineer Intern</h3>
+                            <div class="font-mono text-xs text-zinc-400">Galvan AI · AI Systems & Automation</div>
+                        </div>
+                        <p class="text-xs text-zinc-400 font-light leading-relaxed">
+                            Engineering production-level workflow automations, conversational voice pipelines, webhook routing, and integration bridges between external platforms and internal business software.
+                        </p>
+                        <div class="pt-2 flex flex-wrap gap-1.5 font-mono text-[10px] text-zinc-300">
+                            <span class="px-2.5 py-1 bg-surfaceElevated border border-white/10 rounded">n8n</span>
+                            <span class="px-2.5 py-1 bg-surfaceElevated border border-white/10 rounded">Make.com</span>
+                            <span class="px-2.5 py-1 bg-surfaceElevated border border-white/10 rounded">Voice AI</span>
+                            <span class="px-2.5 py-1 bg-surfaceElevated border border-white/10 rounded">APIs</span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Software Projects -->
+                    <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                        <div onclick="openCaseStudy(5)" class="p-6 rounded-2xl bg-matteBlack border border-subtleLine hover:border-white/40 cursor-pointer transition-all duration-300 flex flex-col justify-between h-[330px] group">
+                            <div class="space-y-3">
+                                <span class="font-mono text-[10px] text-zinc-400 tracking-widest uppercase block">FULL-STACK APP</span>
+                                <h4 class="font-display font-bold text-lg text-white group-hover:text-zinc-200">Gym Management Suite</h4>
+                                <p class="text-xs text-zinc-400 font-light leading-relaxed">Member registration, class scheduling, trainer profiles, and recurring billing portal.</p>
+                            </div>
+                            <div id="diag-5" class="diagram-box h-16 rounded-lg border border-white/10 overflow-hidden"></div>
+                            <div class="pt-4 border-t border-white/5 font-mono text-xs text-zinc-400 flex items-center justify-between">
+                                <span>React · Node · MongoDB</span>
+                                <span class="text-white">Inspect →</span>
+                            </div>
+                        </div>
+
+                        <div onclick="openCaseStudy(6)" class="p-6 rounded-2xl bg-matteBlack border border-subtleLine hover:border-white/40 cursor-pointer transition-all duration-300 flex flex-col justify-between h-[330px] group">
+                            <div class="space-y-3">
+                                <span class="font-mono text-[10px] text-zinc-400 tracking-widest uppercase block">NATIVE LOGIC</span>
+                                <h4 class="font-display font-bold text-lg text-white group-hover:text-zinc-200">Interactive 2D Game Logic</h4>
+                                <p class="text-xs text-zinc-400 font-light leading-relaxed">Terminal arcade engine built with custom collision physics and deterministic state tracking.</p>
+                            </div>
+                            <div id="diag-6" class="diagram-box h-16 rounded-lg border border-white/10 overflow-hidden"></div>
+                            <div class="pt-4 border-t border-white/5 font-mono text-xs text-zinc-400 flex items-center justify-between">
+                                <span>C++ · OOP Principles</span>
+                                <span class="text-white">Inspect →</span>
+                            </div>
+                        </div>
+
+                        <div onclick="openCaseStudy(7)" class="p-6 rounded-2xl bg-matteBlack border border-subtleLine hover:border-white/40 cursor-pointer transition-all duration-300 flex flex-col justify-between h-[330px] group">
+                            <div class="space-y-3">
+                                <span class="font-mono text-[10px] text-zinc-400 tracking-widest uppercase block">CAPTURE ARCHITECTURE</span>
+                                <h4 class="font-display font-bold text-lg text-white group-hover:text-zinc-200">Lead Capture Engine</h4>
+                                <p class="text-xs text-zinc-400 font-light leading-relaxed">Sub-second form capture pipelines synchronized with Google Sheets API and instant email dispatch.</p>
+                            </div>
+                            <div id="diag-7" class="diagram-box h-16 rounded-lg border border-white/10 overflow-hidden"></div>
+                            <div class="pt-4 border-t border-white/5 font-mono text-xs text-zinc-400 flex items-center justify-between">
+                                <span>Python / Flask · JS · APIs</span>
+                                <span class="text-white">Inspect →</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= CHAPTER IV: ACADEMIC & DIRECT DISPATCH ================= -->
+        <section id="chapter-3" class="w-screen h-full flex-shrink-0 flex items-center px-6 md:px-16 pt-16 pb-24 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 items-center relative z-20">
+
+                <!-- Left: Education & Arsenal -->
+                <div class="lg:col-span-6 space-y-6">
+                    <div class="font-mono text-xs text-zinc-400 uppercase tracking-[0.3em]">[ CHAPTER IV — CREDENTIALS ]</div>
+                    <h2 class="text-3xl md:text-5xl font-editorial text-white">Academic & Arsenal</h2>
+
+                    <!-- Clean Education Card -->
+                    <div class="p-6 rounded-2xl bg-matteBlack border border-subtleLine space-y-3">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-display font-bold text-base text-white">Bachelor of Science in Computer Science</h3>
+                                <div class="font-mono text-xs text-zinc-400 mt-0.5">The University of Faisalabad · 6th Semester</div>
+                            </div>
+                            <span class="font-mono text-xs px-3 py-1 rounded bg-white/10 text-white font-semibold">3.6 CGPA</span>
+                        </div>
+                        <p class="font-mono text-[11px] text-zinc-400 leading-relaxed">
+                            Coursework: Machine Learning, Deep Learning, Intelligent Systems, Database Systems, and AI Automation.
+                        </p>
+                    </div>
+
+                    <!-- Tool Ecosystem Badges -->
+                    <div class="space-y-2">
+                        <span class="font-mono text-[10px] text-zinc-400 uppercase tracking-widest block">Core Ecosystem</span>
+                        <div class="flex flex-wrap gap-2 font-mono text-xs text-zinc-300">
+                            <span class="px-3 py-1.5 bg-matteBlack border border-white/10 rounded-lg">n8n</span>
+                            <span class="px-3 py-1.5 bg-matteBlack border border-white/10 rounded-lg">Make.com</span>
+                            <span class="px-3 py-1.5 bg-matteBlack border border-white/10 rounded-lg">Vapi (Voice AI)</span>
+                            <span class="px-3 py-1.5 bg-matteBlack border border-white/10 rounded-lg">OpenAI API</span>
+                            <span class="px-3 py-1.5 bg-matteBlack border border-white/10 rounded-lg">Python</span>
+                            <span class="px-3 py-1.5 bg-matteBlack border border-white/10 rounded-lg">React</span>
+                            <span class="px-3 py-1.5 bg-matteBlack border border-white/10 rounded-lg">Node.js</span>
+                            <span class="px-3 py-1.5 bg-matteBlack border border-white/10 rounded-lg">REST APIs & Webhooks</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Dispatch Links -->
+                <div class="lg:col-span-6 p-8 md:p-10 rounded-3xl bg-matteBlack border border-subtleLine space-y-6">
+                    <div class="space-y-1">
+                        <span class="font-mono text-xs text-zinc-400 tracking-widest uppercase">DIRECT DISPATCH</span>
+                        <h3 class="font-editorial text-2xl md:text-3xl text-white">Let's build something intelligent.</h3>
+                    </div>
+
+                    <div class="space-y-3 font-mono text-xs">
+                        <a href="mailto:ahmad03130758455@gmail.com" class="flex items-center justify-between p-4 rounded-xl bg-luxBlack border border-white/10 hover:border-white/40 transition-colors">
+                            <span class="text-zinc-300">ahmad03130758455@gmail.com</span>
+                            <span class="text-zinc-400">EMAIL ↗</span>
+                        </a>
+
+                        <a href="https://wa.me/923177561535" target="_blank" rel="noopener" class="flex items-center justify-between p-4 rounded-xl bg-luxBlack border border-white/10 hover:border-emerald-400 transition-colors">
+                            <span class="text-emerald-400">+92 317 7561535</span>
+                            <span class="text-zinc-400">WHATSAPP ↗</span>
+                        </a>
+
+                        <a href="https://www.linkedin.com/in/ahmad-mahboob-22627b2b4" target="_blank" rel="noopener" class="flex items-center justify-between p-4 rounded-xl bg-luxBlack border border-white/10 hover:border-blue-400 transition-colors">
+                            <span class="text-blue-400">linkedin.com/in/ahmad-mahboob</span>
+                            <span class="text-zinc-400">CONNECT ↗</span>
+                        </a>
+
+                        <a href="https://github.com/Muhammad12991" target="_blank" rel="noopener" class="flex items-center justify-between p-4 rounded-xl bg-luxBlack border border-white/10 hover:border-white/40 transition-colors">
+                            <span class="text-zinc-300">github.com/Muhammad12991</span>
+                            <span class="text-zinc-400">GITHUB ↗</span>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= EXACT VIDEO BOTTOM TIMELINE NAV ================= -->
+    <footer class="fixed bottom-0 left-0 w-full z-40 px-6 md:px-14 py-6 bg-gradient-to-t from-black via-black/80 to-transparent border-t border-white/5">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+
+            <div class="flex items-center gap-6 md:gap-14">
+
+                <button onclick="switchChapter(0)" class="chapter-nav text-left opacity-100 transition-all duration-300" data-chapter="0">
+          <div class="flex items-center gap-2 font-mono text-[10px] md:text-[11px] tracking-[0.2em] text-white">
+            <span class="chapter-dot">■</span>
+            <span>CHAPTER I</span>
+          </div>
+          <div class="w-14 md:w-28 h-[2px] bg-white/20 mt-2 relative overflow-hidden">
+            <div class="chapter-bar absolute inset-0 bg-white origin-left scale-x-100 transition-transform duration-500"></div>
+          </div>
+        </button>
+
+                <button onclick="switchChapter(1)" class="chapter-nav text-left opacity-40 hover:opacity-80 transition-all duration-300" data-chapter="1">
+          <div class="flex items-center gap-2 font-mono text-[10px] md:text-[11px] tracking-[0.2em] text-zinc-400">
+            <span class="chapter-dot">□</span>
+            <span>CHAPTER II</span>
+          </div>
+          <div class="w-14 md:w-28 h-[2px] bg-white/20 mt-2 relative overflow-hidden">
+            <div class="chapter-bar absolute inset-0 bg-white origin-left scale-x-0 transition-transform duration-500"></div>
+          </div>
+        </button>
+
+                <button onclick="switchChapter(2)" class="chapter-nav text-left opacity-40 hover:opacity-80 transition-all duration-300" data-chapter="2">
+          <div class="flex items-center gap-2 font-mono text-[10px] md:text-[11px] tracking-[0.2em] text-zinc-400">
+            <span class="chapter-dot">□</span>
+            <span>CHAPTER III</span>
+          </div>
+          <div class="w-14 md:w-28 h-[2px] bg-white/20 mt-2 relative overflow-hidden">
+            <div class="chapter-bar absolute inset-0 bg-white origin-left scale-x-0 transition-transform duration-500"></div>
+          </div>
+        </button>
+
+                <button onclick="switchChapter(3)" class="chapter-nav text-left opacity-40 hover:opacity-80 transition-all duration-300" data-chapter="3">
+          <div class="flex items-center gap-2 font-mono text-[10px] md:text-[11px] tracking-[0.2em] text-zinc-400">
+            <span class="chapter-dot">□</span>
+            <span>CHAPTER IV</span>
+          </div>
+          <div class="w-14 md:w-28 h-[2px] bg-white/20 mt-2 relative overflow-hidden">
+            <div class="chapter-bar absolute inset-0 bg-white origin-left scale-x-0 transition-transform duration-500"></div>
+          </div>
+        </button>
+
+            </div>
+
+            <div class="hidden md:flex items-center gap-4 font-mono text-[11px] text-zinc-400">
+                <span>SCROLL OR USE [ ← / → ]</span>
+                <div class="flex items-center gap-1">
+                    <button onclick="switchChapter(activeChapter - 1)" class="p-2 rounded border border-white/10 hover:border-white text-white transition-colors">←</button>
+                    <button onclick="switchChapter(activeChapter + 1)" class="p-2 rounded border border-white/10 hover:border-white text-white transition-colors">→</button>
+                </div>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- ================= CASE STUDY ARCHITECTURAL MODAL ================= -->
+    <div id="caseModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8 bg-black/90 backdrop-blur-xl opacity-0 pointer-events-none transition-opacity duration-400">
+        <div id="modalCard" class="bg-matteBlack border border-white/20 w-full max-w-3xl rounded-3xl p-6 md:p-10 space-y-6 shadow-2xl relative max-h-[90vh] overflow-y-auto transform scale-95 transition-transform duration-300">
+
+            <!-- Top Actions Bar -->
+            <div class="flex items-center justify-between border-b border-white/10 pb-4">
+                <div class="flex items-center gap-2">
+                    <span id="cCat" class="font-mono text-[10px] text-emerald-400 uppercase tracking-widest px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20"></span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button onclick="prevCaseStudy()" class="font-mono text-xs text-zinc-400 hover:text-white px-3 py-1 rounded bg-white/5 border border-white/10">← Prev</button>
+                    <button onclick="nextCaseStudy()" class="font-mono text-xs text-zinc-400 hover:text-white px-3 py-1 rounded bg-white/5 border border-white/10">Next →</button>
+                    <button onclick="closeModal()" class="font-mono text-xs text-zinc-400 hover:text-white px-3 py-1 rounded bg-white/10 border border-white/20">✕ Close</button>
+                </div>
+            </div>
+
+            <h3 id="cTitle" class="font-editorial text-2xl md:text-3xl text-white"></h3>
+
+            <div id="cDiagram" class="diagram-box h-36 md:h-44 rounded-2xl border border-white/10 overflow-hidden"></div>
+
+            <!-- 4-Part Architectural Breakdown -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-light leading-relaxed">
+
+                <div class="space-y-4">
+                    <div class="p-4 rounded-xl bg-surfaceElevated border border-white/5 space-y-1">
+                        <span class="font-mono text-[10px] text-rose-400 uppercase tracking-widest block font-medium">1. The Problem</span>
+                        <p id="cProblem" class="text-zinc-300"></p>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-surfaceElevated border border-white/5 space-y-1">
+                        <span class="font-mono text-[10px] text-blue-400 uppercase tracking-widest block font-medium">2. The Approach</span>
+                        <p id="cApproach" class="text-zinc-300"></p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="p-4 rounded-xl bg-surfaceElevated border border-white/5 space-y-1">
+                        <span class="font-mono text-[10px] text-amber-400 uppercase tracking-widest block font-medium">3. The Implementation</span>
+                        <p id="cImplementation" class="text-zinc-300"></p>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-surfaceElevated border border-white/5 space-y-1">
+                        <span class="font-mono text-[10px] text-emerald-400 uppercase tracking-widest block font-medium">4. The Result & Outcome</span>
+                        <p id="cResult" class="text-white font-normal"></p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Tech Stack -->
+            <div class="pt-4 border-t border-white/10">
+                <span class="font-mono text-[10px] text-zinc-400 uppercase tracking-widest block mb-2">Technologies & Orchestration Stack</span>
+                <div id="cStack" class="flex flex-wrap gap-2 font-mono text-[11px] text-zinc-300"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= GSAP INTERACTION & NAVIGATION LOGIC ================= -->
+    <script>
+        feather.replace();
+
+        const isMobile = () => window.innerWidth < 768;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // Comprehensive Real Case Studies Data
+        const caseStudies = [{
+            title: "Ahmed Real Estate Voice Agent & Operational Workflow",
+            cat: "Voice AI & Multi-Channel Action Router",
+            problem: "Real estate agencies suffer severe lead drop-off and manual overhead from handling repetitive calls for bookings, reschedulings, cancellations, and complaint lookups.",
+            approach: "Design an intelligent voice agent that extracts structured caller data and triggers automated business workflows directly in back-office software.",
+            implementation: "Integrated Vapi AI with Make.com routers, Google Calendar API for live slot booking/rescheduling/lookup, Google Sheets for lead & complaint logging, and Gmail SMTP for instant confirmations.",
+            result: "Transformed passive voice conversations into instantaneous business actions—handling end-to-end appointments, complaint tracking, and automated follow-ups with 0% human delay.",
+            stack: ["Vapi (Voice AI)", "Make.com", "Google Calendar API", "Google Sheets API", "Gmail SMTP", "Webhooks"],
+            flow: ["Caller", "Voice AI", "Structured Data", "Router", "Calendar / Sheets / Email"]
+        }, {
+            title: "PropMate — Real Estate AI Chatbot",
+            cat: "Autonomous Pipeline · n8n",
+            problem: "Over 40% of inbound property buyer inquiries arrive after office hours, resulting in missed leads due to delayed manual responses.",
+            approach: "Build a 24/7 autonomous chatbot pipeline capable of natural qualification and instant budget-to-inventory matching.",
+            implementation: "Constructed n8n webhook listeners feeding OpenAI GPT models with custom prompt guidelines, routing qualified contact records into CRM sheets instantly.",
+            result: "Achieved sub-5 second response latency, continuous 24/7 lead qualification, and complete elimination of initial manual sorting.",
+            stack: ["n8n", "OpenAI API", "Webhooks", "CRM Integration"],
+            flow: ["Inquiry", "n8n Webhook", "OpenAI Qualify", "Match Inventory", "CRM Sheet"]
+        }, {
+            title: "Hotel Booking Assistant",
+            cat: "End-to-End Orchestrator",
+            problem: "Manual reservation steps create booking turnaround delays, payment reconciliation errors, and double-booking risks.",
+            approach: "Automate the complete 4-step hospitality reservation lifecycle from room availability checks to payment confirmation.",
+            implementation: "Engineered multi-node n8n pipelines querying room databases via REST APIs, verifying payment status with Stripe webhooks, and issuing dynamic digital confirmations.",
+            result: "100% elimination of manual confirmation bottlenecks and zero room scheduling discrepancies.",
+            stack: ["n8n", "REST APIs", "Payment Gateways", "Webhooks", "Dynamic Templates"],
+            flow: ["Request", "Room Check API", "Stripe Payment", "Confirmation", "Calendar Sync"]
+        }, {
+            title: "Dynamic Customer Triage Agent",
+            cat: "Logic Decision Agent",
+            problem: "Support engineers spend valuable hours manually reading, classifying, and assigning incoming unstructured customer tickets.",
+            approach: "Deploy an intent-based classification engine to evaluate query urgency and route directly to specialized operational pipelines.",
+            implementation: "Utilized LLM classification nodes inside n8n with strict conditional branching logic connected to CRM endpoints.",
+            result: "Drastic acceleration in response times and elimination of manual ticket dispatch overhead.",
+            stack: ["n8n", "Conditional Logic", "OpenAI API", "CRM Integration"],
+            flow: ["Ticket", "LLM Classify", "Condition Router", "CRM Queue", "Team Assigned"]
+        }, {
+            title: "Lead Sanitizer & Localization Bot",
+            cat: "ETL Data Pipeline",
+            problem: "Inbound sales records often contain missing country codes, messy formatting, and duplicate emails that break automated CRM funnels.",
+            approach: "Create an automated ETL pipeline that validates, standardizes, deduplicates, and enriches raw records before sales rep handoff.",
+            implementation: "Configured n8n data transformation nodes with regex validation, Google Sheets API synchronization, and localization parsing.",
+            result: "Reduced dirty data errors by over 90%, generating clean, sales-ready leads automatically.",
+            stack: ["n8n", "Data Pipelines", "API Integration", "Google Sheets"],
+            flow: ["Raw Lead", "Validate", "Dedupe", "Localize", "Clean Sheet"]
+        }, {
+            title: "Gym Management Web Application",
+            cat: "Full-Stack Web App",
+            problem: "Gym administrators struggle with disjointed paper registrations, untracked trainer schedules, and manual subscription billing leaks.",
+            approach: "Develop a centralized, responsive full-stack platform uniting member access, trainer scheduling, and recurring payments.",
+            implementation: "Built responsive frontend interfaces in React with Node.js/Express REST APIs and MongoDB for data persistence and authentication.",
+            result: "Centralized gym administration with real-time insight into active memberships and trainer schedules.",
+            stack: ["React", "Node.js", "Express", "MongoDB", "REST APIs"],
+            flow: ["Member", "React UI", "Node API", "MongoDB", "Billing Cycle"]
+        }, {
+            title: "Interactive 2D Game Logic Engine",
+            cat: "Systems & Memory Loop",
+            problem: "Creating deterministic real-time game loops, state machines, and collision detection without relying on heavy external game engines.",
+            approach: "Engineer low-level object-oriented state machines and deterministic collision algorithms in native C++.",
+            implementation: "Structured modular classes for entity rendering, keyboard input handling, collision bounds checking, and win/loss state loops.",
+            result: "Mastery of low-level algorithms, memory management, and deterministic object-oriented system design.",
+            stack: ["C++", "OOP Principles", "Data Structures", "State Machines"],
+            flow: ["Input", "State Machine", "Collision Check", "Render Loop", "Win / Loss"]
+        }, {
+            title: "High-Conversion Lead Capture Engine",
+            cat: "Backend & Ingestion",
+            problem: "Heavy landing pages reduce conversion rates and fail to synchronize submitted contact records with back-office databases instantly.",
+            approach: "Build ultra-lightweight capture funnels with instant client/server validation and automated sheet logging.",
+            implementation: "Developed Python/Flask handlers with client-side JavaScript validation, connecting directly to Google Sheets APIs and SMTP notifications.",
+            result: "Sub-second form processing with zero data loss and automated lead alerts dispatched to managers instantly.",
+            stack: ["Python", "Flask", "JavaScript", "Google Sheets API", "SMTP"],
+            flow: ["Form Submit", "Flask Validate", "Sheets API", "SMTP Alert", "Manager Inbox"]
+        }];
+
+        // ============ PER-PROJECT WORKFLOW DIAGRAM GENERATOR ============
+        let diagCounter = 0;
+
+        function escapeXML(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function flowSVG(stages, opts = {}) {
+            const vbW = opts.vbW || 380,
+                vbH = opts.vbH || 100;
+            const boxH = opts.boxH || 32,
+                fontSize = opts.fontSize || 8.5;
+            const N = stages.length;
+            const marginX = 14;
+            const gap = 8;
+            const boxW = (vbW - marginX * 2 - gap * (N - 1)) / N;
+            const cy = vbH / 2;
+            let boxes = '',
+                connectors = '';
+            for (let i = 0; i < N; i++) {
+                const x = marginX + i * (boxW + gap);
+                boxes += `<rect x="${x.toFixed(1)}" y="${(cy - boxH / 2).toFixed(1)}" width="${boxW.toFixed(1)}" height="${boxH}" rx="7" fill="rgba(255,255,255,0.04)" stroke="rgba(56,189,248,0.4)" stroke-width="1"/>`;
+                const words = escapeXML(stages[i]).split(' ');
+                const lines = words.length > 1 && words.join(' ').length > 12 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [words.join(' ')];
+                lines.forEach((ln, li) => {
+                    const dy = lines.length > 1 ? (li === 0 ? -5 : 6) : 0;
+                    boxes += `<text x="${(x + boxW / 2).toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#e5e7eb" font-family="JetBrains Mono, monospace" font-size="${fontSize}" font-weight="500">${ln}</text>`;
+                });
+                if (i < N - 1) {
+                    const gx = x + boxW;
+                    connectors += `<line x1="${gx.toFixed(1)}" y1="${cy}" x2="${(gx + gap).toFixed(1)}" y2="${cy}" stroke="rgba(56,189,248,0.45)" stroke-width="1.2"/>`;
+                }
+            }
+            let dots = '';
+            if (!reducedMotion) {
+                const dur = (N * 0.85).toFixed(1);
+                dots = `<circle r="2.6" fill="#38bdf8"><animateMotion dur="${dur}s" repeatCount="indefinite" path="M ${marginX},${cy} L ${(vbW - marginX).toFixed(1)},${cy}"/></circle>
+                <circle r="1.8" fill="#7dd3fc" opacity="0.75"><animateMotion dur="${dur}s" begin="${(N * 0.42).toFixed(1)}s" repeatCount="indefinite" path="M ${marginX},${cy} L ${(vbW - marginX).toFixed(1)},${cy}"/></circle>`;
+            }
+            return `<svg viewBox="0 0 ${vbW} ${vbH}" class="w-full h-full" preserveAspectRatio="xMidYMid meet">${connectors}${boxes}${dots}</svg>`;
+        }
+
+        function renderCardDiagrams() {
+            caseStudies.forEach((cs, i) => {
+                const el = document.getElementById('diag-' + i);
+                if (!el) return;
+                const vbW = i === 0 ? 640 : 380;
+                const vbH = i === 0 ? 110 : 100;
+                el.innerHTML = flowSVG(cs.flow, {
+                    vbW,
+                    vbH,
+                    boxH: i === 0 ? 36 : 30,
+                    fontSize: i === 0 ? 9.5 : 8
+                });
+            });
+        }
+
+        // Cursor Follower
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorRing = document.getElementById('cursor-ring');
+
+        window.addEventListener('mousemove', (e) => {
+            gsap.to(cursorDot, {
+                x: e.clientX,
+                y: e.clientY,
+                duration: 0.05
+            });
+            gsap.to(cursorRing, {
+                x: e.clientX,
+                y: e.clientY,
+                duration: 0.18
+            });
+        });
+
+        document.querySelectorAll('button, a, .cursor-pointer, .group').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                gsap.to(cursorRing, {
+                    scale: 1.8,
+                    borderColor: '#ffffff',
+                    backgroundColor: 'rgba(255,255,255,0.08)',
+                    duration: 0.25
+                });
+            });
+            el.addEventListener('mouseleave', () => {
+                gsap.to(cursorRing, {
+                    scale: 1,
+                    borderColor: 'rgba(255,255,255,0.35)',
+                    backgroundColor: 'transparent',
+                    duration: 0.25
+                });
+            });
+        });
+
+        // Mouse Parallax Engine
+        const stage = document.getElementById('stage');
+        const heroImage = document.getElementById('heroImage');
+
+        window.addEventListener('mousemove', (e) => {
+            if (isMobile()) return;
+            const {
+                innerWidth,
+                innerHeight
+            } = window;
+            const xPercent = (e.clientX / innerWidth - 0.5) * 2;
+            const yPercent = (e.clientY / innerHeight - 0.5) * 2;
+
+            if (heroImage) {
+                gsap.to(heroImage, {
+                    x: xPercent * 16,
+                    y: yPercent * 16,
+                    rotationY: xPercent * 5,
+                    rotationX: -yPercent * 5,
+                    duration: 0.8,
+                    ease: 'power2.out'
+                });
+            }
+
+            document.querySelectorAll('.parallax-layer').forEach(layer => {
+                const depth = parseFloat(layer.getAttribute('data-depth')) || 0.05;
+                gsap.to(layer, {
+                    x: xPercent * depth * 140,
+                    y: yPercent * depth * 140,
+                    duration: 0.6,
+                    ease: 'power1.out'
+                });
+            });
+
+            document.querySelectorAll('.parallax-bg').forEach(bg => {
+                gsap.to(bg, {
+                    x: -xPercent * 40,
+                    duration: 1.2,
+                    ease: 'power1.out'
+                });
+            });
+        });
+
+        function revealSection(idx) {
+            const sec = document.getElementById('chapter-' + idx);
+            if (!sec) return;
+            const wrap = sec.querySelector(':scope > div');
+            if (!wrap) return;
+            gsap.killTweensOf(wrap);
+            gsap.fromTo(wrap, {
+                opacity: 0,
+                y: reducedMotion ? 0 : 16
+            }, {
+                opacity: 1,
+                y: 0,
+                duration: reducedMotion ? 0.01 : 0.5,
+                ease: 'power2.out',
+                delay: reducedMotion ? 0 : 0.05
+            });
+        }
+
+        // Chapter Navigation System — cinematic transition
+        let activeChapter = 0;
+        let isTransitioning = false;
+        const totalChapters = 4;
+        const navItems = document.querySelectorAll('.chapter-nav');
+        const transitionOverlay = document.getElementById('pageTransition');
+
+        function updateNavUI(idx) {
+            navItems.forEach((btn, i) => {
+                const bar = btn.querySelector('.chapter-bar');
+                const text = btn.querySelector('span:last-child');
+                const dot = btn.querySelector('.chapter-dot');
+
+                if (i === idx) {
+                    btn.classList.replace('opacity-40', 'opacity-100');
+                    text.classList.replace('text-zinc-400', 'text-white');
+                    dot.textContent = '■';
+                    dot.classList.add('text-white');
+                    bar.style.transform = 'scaleX(1)';
+                } else {
+                    btn.classList.add('opacity-40');
+                    btn.classList.remove('opacity-100');
+                    text.classList.add('text-zinc-400');
+                    text.classList.remove('text-white');
+                    dot.textContent = '□';
+                    dot.classList.remove('text-white');
+                    bar.style.transform = 'scaleX(0)';
+                }
+            });
+        }
+
+        function switchChapter(idx) {
+            if (idx < 0 || idx >= totalChapters || isTransitioning) return;
+            const isSame = idx === activeChapter;
+            activeChapter = idx;
+
+            if (isMobile()) {
+                const target = document.getElementById('chapter-' + idx);
+                if (target) target.scrollIntoView({
+                    behavior: reducedMotion ? 'auto' : 'smooth'
+                });
+                updateNavUI(idx);
+                revealSection(idx);
+                return;
+            }
+
+            if (isSame) {
+                updateNavUI(idx);
+                return;
+            }
+
+            isTransitioning = true;
+            const d = reducedMotion ? 0.01 : 0.22;
+
+            const tl = gsap.timeline({
+                defaults: {
+                    ease: 'power2.inOut'
+                },
+                onComplete: () => {
+                    isTransitioning = false;
+                }
+            });
+
+            tl.to(transitionOverlay, {
+                    opacity: 1,
+                    duration: d,
+                    backdropFilter: 'blur(10px)'
+                })
+                .to(stage, {
+                    scale: 0.98,
+                    filter: 'blur(10px)',
+                    duration: d
+                }, '<')
+                .set(stage, {
+                    x: `-${idx * 100}vw`
+                })
+                .call(() => {
+                    updateNavUI(idx);
+                    revealSection(idx);
+                })
+                .to(stage, {
+                    scale: 1,
+                    filter: 'blur(0px)',
+                    duration: reducedMotion ? 0.01 : 0.32,
+                    ease: 'power3.out'
+                })
+                .to(transitionOverlay, {
+                    opacity: 0,
+                    backdropFilter: 'blur(0px)',
+                    duration: reducedMotion ? 0.01 : 0.28
+                }, '<');
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') switchChapter(activeChapter + 1);
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') switchChapter(activeChapter - 1);
+        });
+
+        let isScrollThrottled = false;
+        window.addEventListener('wheel', (e) => {
+            if (isMobile() || isScrollThrottled) return;
+            if (Math.abs(e.deltaY) > 30 || Math.abs(e.deltaX) > 30) {
+                isScrollThrottled = true;
+                if (e.deltaY > 0 || e.deltaX > 0) switchChapter(activeChapter + 1);
+                else switchChapter(activeChapter - 1);
+                setTimeout(() => {
+                    isScrollThrottled = false;
+                }, 900);
+            }
+        });
+
+        // Case Study Modal System
+        let currentCaseIdx = 0;
+        const modal = document.getElementById('caseModal');
+        const modalCard = document.getElementById('modalCard');
+
+        function openCaseStudy(idx) {
+            currentCaseIdx = idx;
+            const item = caseStudies[idx];
+
+            document.getElementById('cTitle').textContent = item.title;
+            document.getElementById('cCat').textContent = item.cat;
+            document.getElementById('cProblem').textContent = item.problem;
+            document.getElementById('cApproach').textContent = item.approach;
+            document.getElementById('cImplementation').textContent = item.implementation;
+            document.getElementById('cResult').textContent = item.result;
+
+            const cDiagram = document.getElementById('cDiagram');
+            if (cDiagram) cDiagram.innerHTML = flowSVG(item.flow, {
+                vbW: 700,
+                vbH: 150,
+                boxH: 42,
+                fontSize: 11
+            });
+
+            const stackBox = document.getElementById('cStack');
+            stackBox.innerHTML = '';
+            item.stack.forEach(tech => {
+                const span = document.createElement('span');
+                span.className = 'px-2.5 py-1 bg-surfaceElevated border border-white/10 rounded-md';
+                span.textContent = tech;
+                stackBox.appendChild(span);
+            });
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            gsap.fromTo(modalCard, {
+                scale: reducedMotion ? 1 : 0.94,
+                y: reducedMotion ? 0 : 18,
+                opacity: reducedMotion ? 1 : 0,
+                filter: reducedMotion ? 'blur(0px)' : 'blur(6px)'
+            }, {
+                scale: 1,
+                y: 0,
+                opacity: 1,
+                filter: 'blur(0px)',
+                duration: reducedMotion ? 0.01 : 0.45,
+                ease: 'power3.out'
+            });
+        }
+
+        function closeModal() {
+            const d = reducedMotion ? 0.01 : 0.28;
+            gsap.to(modalCard, {
+                scale: reducedMotion ? 1 : 0.95,
+                y: reducedMotion ? 0 : 10,
+                opacity: reducedMotion ? 1 : 0,
+                duration: d,
+                ease: 'power2.in',
+                onComplete: () => modal.classList.add('opacity-0', 'pointer-events-none')
+            });
+        }
+
+        function nextCaseStudy() {
+            currentCaseIdx = (currentCaseIdx + 1) % caseStudies.length;
+            openCaseStudy(currentCaseIdx);
+        }
+
+        function prevCaseStudy() {
+            currentCaseIdx = (currentCaseIdx - 1 + caseStudies.length) % caseStudies.length;
+            openCaseStudy(currentCaseIdx);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // ============ LIVE AUTOMATION NODE NETWORK (background) ============
+        (function() {
+            const netCanvas = document.getElementById('netCanvas');
+            const nctx = netCanvas.getContext('2d');
+            let nw, nh, nodes = [],
+                packets = [];
+            const ACCENT = '56,189,248'; // electric blue
+            const ACCENT_SOFT = '125,211,252'; // soft cyan
+
+            function nodeCount() {
+                return isMobile() ? 30 : 75;
+            }
+
+            function resizeNet() {
+                nw = netCanvas.width = window.innerWidth;
+                nh = netCanvas.height = window.innerHeight;
+                buildNodes();
+            }
+
+            function buildNodes() {
+                nodes = [];
+                packets = [];
+                const count = nodeCount();
+                for (let i = 0; i < count; i++) {
+                    nodes.push({
+                        x: Math.random() * nw,
+                        y: Math.random() * nh,
+                        vx: (Math.random() - 0.5) * 0.42,
+                        vy: (Math.random() - 0.5) * 0.42,
+                        r: Math.random() * 1.8 + 1.3,
+                        pulse: Math.random() * Math.PI * 2,
+                        pulseSpeed: 0.015 + Math.random() * 0.015
+                    });
+                }
+            }
+
+            function spawnPacket() {
+                if (nodes.length < 2) return;
+                const a = Math.floor(Math.random() * nodes.length);
+                let b = -1,
+                    minD = 320;
+                for (let j = 0; j < nodes.length; j++) {
+                    if (j === a) continue;
+                    const d = Math.hypot(nodes[a].x - nodes[j].x, nodes[a].y - nodes[j].y);
+                    if (d < minD) {
+                        minD = d;
+                        b = j;
+                    }
+                }
+                if (b !== -1) packets.push({
+                    from: a,
+                    to: b,
+                    t: 0,
+                    speed: 0.012 + Math.random() * 0.014
+                });
+            }
+
+            function drawStaticFrame() {
+                nctx.clearRect(0, 0, nw, nh);
+                for (let i = 0; i < nodes.length; i++) {
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+                        if (d < 220) {
+                            nctx.strokeStyle = `rgba(${ACCENT},${(1 - d / 220) * 0.28})`;
+                            nctx.lineWidth = 0.8;
+                            nctx.beginPath();
+                            nctx.moveTo(nodes[i].x, nodes[i].y);
+                            nctx.lineTo(nodes[j].x, nodes[j].y);
+                            nctx.stroke();
+                        }
+                    }
+                }
+                nodes.forEach(n => {
+                    nctx.beginPath();
+                    nctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+                    nctx.fillStyle = `rgba(${ACCENT},0.65)`;
+                    nctx.fill();
+                });
+            }
+
+            function renderNet() {
+                nctx.clearRect(0, 0, nw, nh);
+
+                // connections
+                for (let i = 0; i < nodes.length; i++) {
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const dx = nodes[i].x - nodes[j].x,
+                            dy = nodes[i].y - nodes[j].y;
+                        const d = Math.hypot(dx, dy);
+                        if (d < 220) {
+                            nctx.strokeStyle = `rgba(${ACCENT},${(1 - d / 220) * 0.26})`;
+                            nctx.lineWidth = 0.8;
+                            nctx.beginPath();
+                            nctx.moveTo(nodes[i].x, nodes[i].y);
+                            nctx.lineTo(nodes[j].x, nodes[j].y);
+                            nctx.stroke();
+                        }
+                    }
+                }
+
+                // traveling data packets
+                for (let k = packets.length - 1; k >= 0; k--) {
+                    const p = packets[k];
+                    const a = nodes[p.from],
+                        b = nodes[p.to];
+                    if (!a || !b) {
+                        packets.splice(k, 1);
+                        continue;
+                    }
+                    p.t += p.speed;
+                    const x = a.x + (b.x - a.x) * p.t;
+                    const y = a.y + (b.y - a.y) * p.t;
+                    nctx.beginPath();
+                    nctx.arc(x, y, 2, 0, Math.PI * 2);
+                    nctx.fillStyle = `rgba(${ACCENT_SOFT},0.95)`;
+                    nctx.shadowColor = `rgba(${ACCENT},0.8)`;
+                    nctx.shadowBlur = 7;
+                    nctx.fill();
+                    nctx.shadowBlur = 0;
+                    if (p.t >= 1) packets.splice(k, 1);
+                }
+
+                // nodes (pulsing)
+                nodes.forEach(n => {
+                    n.x += n.vx;
+                    n.y += n.vy;
+                    if (n.x < 0 || n.x > nw) n.vx *= -1;
+                    if (n.y < 0 || n.y > nh) n.vy *= -1;
+                    n.pulse += n.pulseSpeed;
+                    const pulseR = n.r + Math.sin(n.pulse) * 0.6;
+                    nctx.beginPath();
+                    nctx.arc(n.x, n.y, Math.max(pulseR, 0.6), 0, Math.PI * 2);
+                    nctx.fillStyle = `rgba(${ACCENT},${0.55 + Math.sin(n.pulse) * 0.2})`;
+                    nctx.fill();
+                });
+
+                requestAnimationFrame(renderNet);
+            }
+
+            window.addEventListener('resize', resizeNet);
+            resizeNet();
+
+            if (reducedMotion) {
+                // Draw a single calm frame, no continuous animation, no traveling packets.
+                drawStaticFrame();
+            } else {
+                setInterval(spawnPacket, 220);
+                renderNet();
+            }
+        })();
+
+        // ============ INITIALIZE PROJECT DIAGRAMS ============
+        renderCardDiagrams();
+        window.addEventListener('resize', () => {
+            renderCardDiagrams();
+        });
+    </script>
+</body>
+
+</html>
